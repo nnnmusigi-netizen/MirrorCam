@@ -48,19 +48,33 @@ jobs:
 
       # Expo 템플릿은 release 빌드에도 debug 키스토어를 쓰므로 별도 서명 설정 없이
       # 설치 가능한 APK가 나온다. 스토어 배포용이 아니라 설치 확인용이다.
-      - name: release APK 빌드
+      # 4개 ABI를 모두 담은 universal APK는 76MB라 모바일 데이터로 받기 부담스럽다.
+      # 요즘 폰이 거의 다 쓰는 arm64-v8a 전용도 함께 만들어 둘 것.
+      - name: release APK 빌드 (universal)
         run: |
           chmod +x ./gradlew
           ./gradlew assembleRelease --no-daemon
         working-directory: android
 
-      - name: APK 이름 정리
+      - name: APK 이름 정리 (universal)
         run: cp android/app/build/outputs/apk/release/app-release.apk mirrorcam.apk
+
+      - name: release APK 빌드 (arm64 전용)
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
+        working-directory: android
+
+      - name: APK 이름 정리 (arm64 전용)
+        run: cp android/app/build/outputs/apk/release/app-release.apk mirrorcam-arm64.apk
+
+      - name: APK 크기 확인
+        run: ls -lh mirrorcam.apk mirrorcam-arm64.apk
 
       - uses: actions/upload-artifact@v5
         with:
           name: mirrorcam-apk
-          path: mirrorcam.apk
+          path: |
+            mirrorcam.apk
+            mirrorcam-arm64.apk
           retention-days: 30
 
       - name: 릴리스에 올리기
@@ -69,6 +83,12 @@ jobs:
         run: |
           gh release create apk-latest \
             --title "MirrorCam APK (최신 빌드)" \
-            --notes "가장 최근 빌드된 설치용 APK입니다. 아래 mirrorcam.apk 를 폰에서 받아 설치하세요. 디버그 키로 서명되어 있어 스토어 배포용은 아닙니다." \
+            --notes "$(printf '%s\n' \
+              '가장 최근 빌드된 설치용 APK입니다. 폰에서 받아 설치하세요.' \
+              '' \
+              '- **mirrorcam-arm64.apk** — 대부분의 폰은 이걸 받으세요. 용량이 작습니다.' \
+              '- **mirrorcam.apk** — 위 파일이 설치되지 않을 때 쓰는 전체 호환 버전입니다.' \
+              '' \
+              '디버그 키로 서명되어 있어 스토어 배포용은 아닙니다.')" \
             --prerelease || true
-          gh release upload apk-latest mirrorcam.apk --clobber
+          gh release upload apk-latest mirrorcam.apk mirrorcam-arm64.apk --clobber
