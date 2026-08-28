@@ -7,11 +7,19 @@
     "userInterfaceStyle": "dark",
     "splash": {
       "resizeMode": "contain",
-      "backgroundColor": "#1a1a2e"
+      "backgroundColor": "#12121f"
+    },
+    "ios": {
+      "bundleIdentifier": "com.mirrorcam.app",
+      "supportsTablet": true
     },
     "android": {
+      "package": "com.mirrorcam.app",
       "permissions": [
         "CAMERA",
+        "RECORD_AUDIO",
+        "READ_MEDIA_IMAGES",
+        "READ_MEDIA_VIDEO",
         "WRITE_EXTERNAL_STORAGE",
         "READ_EXTERNAL_STORAGE"
       ]
@@ -20,14 +28,17 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "사진 촬영을 위해 카메라 접근이 필요합니다"
+          "cameraPermission": "사진과 동영상 촬영을 위해 카메라 접근이 필요합니다",
+          "microphonePermission": "동영상 녹화 시 소리를 함께 담기 위해 마이크 접근이 필요합니다",
+          "recordAudioAndroid": true
         }
       ],
       [
         "expo-media-library",
         {
-          "photosPermission": "사진 저장을 위해 갤러리 접근이 필요합니다",
-          "savePhotosPermission": "사진 저장을 위해 갤러리 접근이 필요합니다"
+          "photosPermission": "촬영한 사진과 동영상을 저장하기 위해 갤러리 접근이 필요합니다",
+          "savePhotosPermission": "촬영한 사진과 동영상을 저장하기 위해 갤러리 접근이 필요합니다",
+          "isAccessMediaLocationEnabled": true
         }
       ]
     ]
