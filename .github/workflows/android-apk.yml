@@ -14,18 +14,28 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
-      - uses: actions/setup-java@v4
+      # android/ 는 prebuild 단계에서 생기므로 setup-java의 gradle 캐시는 쓸 수 없다
+      # (이 시점에 해시할 gradle 파일이 없어 실패한다). 대신 아래에서 직접 캐시한다.
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
-          cache: gradle
+
+      - name: Gradle 캐시
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: gradle-${{ runner.os }}-
 
       - name: 의존성 설치
         run: npm ci
@@ -39,13 +49,15 @@ jobs:
       # Expo 템플릿은 release 빌드에도 debug 키스토어를 쓰므로 별도 서명 설정 없이
       # 설치 가능한 APK가 나온다. 스토어 배포용이 아니라 설치 확인용이다.
       - name: release APK 빌드
-        run: ./gradlew assembleRelease --no-daemon
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleRelease --no-daemon
         working-directory: android
 
       - name: APK 이름 정리
         run: cp android/app/build/outputs/apk/release/app-release.apk mirrorcam.apk
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: mirrorcam-apk
           path: mirrorcam.apk
